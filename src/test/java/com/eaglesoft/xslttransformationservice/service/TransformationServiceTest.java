@@ -45,7 +45,8 @@ class TransformationServiceTest {
           </xsl:template>
         </xsl:stylesheet>
         """,
-        "<root><item>Hello</item></root>"
+        "<root><item>Hello</item></root>",
+        null
     );
 
     TransformResponse response = transformationService.transform(request);

@@ -6,6 +6,7 @@ package com.eaglesoft.xslttransformationservice.engine;
 
 import com.eaglesoft.xslttransformationservice.config.XsltTransformationProperties;
 import com.eaglesoft.xslttransformationservice.exception.OutputSizeExceededException;
+import com.eaglesoft.xslttransformationservice.exception.RequestValidationException;
 import com.eaglesoft.xslttransformationservice.exception.XsltCompilationException;
 import com.eaglesoft.xslttransformationservice.exception.XsltRuntimeException;
 import java.io.IOException;
@@ -21,12 +22,14 @@ import net.sf.saxon.s9api.DocumentBuilder;
 import net.sf.saxon.s9api.Processor;
 import net.sf.saxon.s9api.SaxonApiException;
 import net.sf.saxon.s9api.Serializer;
+import net.sf.saxon.s9api.XdmAtomicValue;
 import net.sf.saxon.s9api.XdmNode;
 import net.sf.saxon.s9api.Xslt30Transformer;
 import net.sf.saxon.s9api.XsltCompiler;
 import net.sf.saxon.s9api.XsltExecutable;
 import net.sf.saxon.trans.XPathException;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 @Component
 public class SaxonTransformationEngine {
@@ -54,11 +57,11 @@ public class SaxonTransformationEngine {
 
   // Compiles the stylesheet, runs the transformation, and returns the serialized result
   // together with the method it was serialized with.
-  public Output transform(String xml, String xslt) {
+  public Output transform(String xml, String json, String xslt) {
     XsltExecutable executable = compile(xslt);
 
     try {
-      XdmNode sourceDocument = buildSourceDocument(xml);
+      XdmNode sourceDocument = buildSourceDocument(xml, json);
       Xslt30Transformer transformer = executable.load30();
       LimitedOutputWriter outputWriter = new LimitedOutputWriter(maxOutputSizeInBytes);
       // Created from the transformer so it carries the stylesheet's xsl:output, which is what makes METHOD readable.
@@ -131,8 +134,22 @@ public class SaxonTransformationEngine {
     }
   }
 
-  // Parses the input XML into the Saxon document model used during execution.
-  private XdmNode buildSourceDocument(String xml) throws SaxonApiException {
+  // Builds the Saxon source document from the input XML, or from the input JSON via json-to-xml.
+  private XdmNode buildSourceDocument(String xml, String json) throws SaxonApiException {
+    if (StringUtils.hasText(json)) {
+      // json-to-xml keeps duplicate keys unless asked to reject them.
+      try {
+        return (XdmNode) processor.newXPathCompiler()
+            .evaluateSingle("json-to-xml(., map{'duplicates':'reject'})", new XdmAtomicValue(json));
+      } catch (SaxonApiException exception) {
+        throw new RequestValidationException(
+            "INVALID_JSON_INPUT",
+            "Invalid JSON input",
+            exception.getMessage()
+        );
+      }
+    }
+
     DocumentBuilder documentBuilder = processor.newDocumentBuilder();
     documentBuilder.setDTDValidation(false);
     return documentBuilder.build(new StreamSource(new StringReader(xml)));

@@ -29,7 +29,7 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, xslt);
+    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, null, xslt);
 
     assertThat(result.text()).isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\"?><root><item>Hello</item></root>");
     assertThat(result.method()).isEqualTo("xml");
@@ -49,7 +49,7 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, xslt);
+    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, null, xslt);
 
     assertThat(result.text()).isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\"?><result>Hello</result>");
     assertThat(result.method()).isEqualTo("xml");
@@ -69,7 +69,7 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, xslt);
+    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, null, xslt);
 
     assertThat(result.method()).isEqualTo("html");
     assertThat(result.text()).contains("<p>Hello</p>");
@@ -87,7 +87,7 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    assertThatThrownBy(() -> transformationEngine.transform(xml, xslt))
+    assertThatThrownBy(() -> transformationEngine.transform(xml, null, xslt))
         .isInstanceOf(XsltCompilationException.class)
         .hasMessage("XSLT compilation failed");
   }
@@ -103,7 +103,7 @@ class SaxonTransformationEngineTest {
         """;
 
     try {
-      transformationEngine.transform(xml, xslt);
+      transformationEngine.transform(xml, null, xslt);
       fail("Expected XSLT compilation to fail when external resource access is attempted");
     } catch (XsltCompilationException exception) {
       assertThat(exception.getDetails()).contains("External resource access is disabled");
@@ -122,7 +122,7 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    assertThatThrownBy(() -> transformationEngine.transform(xml, xslt))
+    assertThatThrownBy(() -> transformationEngine.transform(xml, null, xslt))
         .isInstanceOf(XsltRuntimeException.class)
         .hasMessage("XSLT execution failed");
   }
@@ -144,7 +144,7 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    assertThatThrownBy(() -> limitedEngine.transform(xml, xslt))
+    assertThatThrownBy(() -> limitedEngine.transform(xml, null, xslt))
         .isInstanceOf(OutputSizeExceededException.class)
         .hasMessage("Transformation output exceeds the maximum allowed size");
   }

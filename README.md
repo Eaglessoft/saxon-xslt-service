@@ -4,7 +4,7 @@ This project is developed by [Eaglessoft](https://eaglessoft.com/) and uses Saxo
 
 ## Features
 
-- Transforms XML payloads with user-provided XSLT 3.0 stylesheets.
+- Transforms XML or JSON payloads with user-provided XSLT 3.0 stylesheets.
 - Provides a web UI (`/`) and JSON API endpoints.
 - Exposes reusable embed assets for third-party websites.
 - Returns structured success and error responses.
@@ -110,6 +110,19 @@ curl -s -X POST "http://localhost:8080/transform" \
   }'
 ```
 
+### 3) Submit a JSON transformation request
+
+Send `json` instead of `xml` (exactly one of them). The service converts it with `fn:json-to-xml()`, so a JSON object arrives as an `fn:map` root:
+
+```bash
+curl -s -X POST "http://localhost:8080/transform" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "xslt": "<xsl:stylesheet version=\"3.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" xmlns:fn=\"http://www.w3.org/2005/xpath-functions\" exclude-result-prefixes=\"fn\"><xsl:template match=\"/fn:map\"><result><xsl:value-of select=\"fn:string\"/></result></xsl:template></xsl:stylesheet>",
+    "json": "{\"item\": \"Hello\"}"
+  }'
+```
+
 ## Runtime Configuration
 
 - `SERVER_PORT` (optional)
@@ -120,6 +133,8 @@ curl -s -X POST "http://localhost:8080/transform" \
   - Maximum transformation execution time.
 - `XSLT_TRANSFORMATION_MAX_XML_SIZE` (default: `10MB`)
   - Maximum accepted XML request size.
+- `XSLT_TRANSFORMATION_MAX_JSON_SIZE` (default: `10MB`)
+  - Maximum accepted JSON request size.
 - `XSLT_TRANSFORMATION_MAX_XSLT_SIZE` (default: `2MB`)
   - Maximum accepted XSLT request size.
 - `XSLT_TRANSFORMATION_ALLOWED_ORIGINS` (default: `*`)

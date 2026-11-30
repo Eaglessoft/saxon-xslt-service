@@ -53,7 +53,7 @@ Short summary of project structure and runtime flow.
 3. Browser clients and embedded widgets submit XML and XSLT to `POST /transform`.
 4. CORS policy is applied to `/transform` for embeddable third-party use.
 5. Bean validation and request size validation run before execution.
-6. Saxon compiles the stylesheet and performs the transformation.
+6. Saxon compiles the stylesheet, converts a `json` input with `fn:json-to-xml()`, and performs the transformation.
 7. Timeout, output-size, and external-resource restrictions are enforced.
 8. JSON success or error response is returned to the client.
 
