@@ -14,6 +14,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 class TransformationServiceTest {
 
@@ -46,7 +47,7 @@ class TransformationServiceTest {
         </xsl:stylesheet>
         """,
         "<root><item>Hello</item></root>",
-        null
+        MediaType.APPLICATION_XML_VALUE
     );
 
     TransformResponse response = transformationService.transform(request);

@@ -15,7 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = {"xslt.transformation.max-xml-size=5B", "xslt.transformation.max-json-size=5B", "xslt.transformation.max-xslt-size=5B"})
+@SpringBootTest(properties = {"xslt.transformation.max-xml-size=5B", "xslt.transformation.max-json-size=6B", "xslt.transformation.max-xslt-size=5B"})
 @AutoConfigureMockMvc
 class ApiValidationLimitsTest {
 
@@ -66,7 +66,8 @@ class ApiValidationLimitsTest {
     String requestBody = """
         {
           \"xslt\": \"<x/>\",
-          \"json\": \"[1,2,3]\"
+          \"input\": \"[1,2,3]\",
+          \"contentType\": \"application/json\"
         }
         """;
 
@@ -76,7 +77,7 @@ class ApiValidationLimitsTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.error.code").value("INPUT_SIZE_EXCEEDED"))
         .andExpect(jsonPath("$.error.message").value("json exceeds the maximum allowed size"))
-        .andExpect(jsonPath("$.error.details").value("json size is 7 bytes but limit is 5 bytes"));
+        .andExpect(jsonPath("$.error.details").value("json size is 7 bytes but limit is 6 bytes"));
   }
 }
 

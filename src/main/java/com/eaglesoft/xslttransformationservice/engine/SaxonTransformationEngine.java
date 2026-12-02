@@ -28,8 +28,8 @@ import net.sf.saxon.s9api.Xslt30Transformer;
 import net.sf.saxon.s9api.XsltCompiler;
 import net.sf.saxon.s9api.XsltExecutable;
 import net.sf.saxon.trans.XPathException;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 @Component
 public class SaxonTransformationEngine {
@@ -57,11 +57,11 @@ public class SaxonTransformationEngine {
 
   // Compiles the stylesheet, runs the transformation, and returns the serialized result
   // together with the method it was serialized with.
-  public Output transform(String xml, String json, String xslt) {
+  public Output transform(String input, String contentType, String xslt) {
     XsltExecutable executable = compile(xslt);
 
     try {
-      XdmNode sourceDocument = buildSourceDocument(xml, json);
+      XdmNode sourceDocument = buildSourceDocument(input, contentType);
       Xslt30Transformer transformer = executable.load30();
       LimitedOutputWriter outputWriter = new LimitedOutputWriter(maxOutputSizeInBytes);
       // Created from the transformer so it carries the stylesheet's xsl:output, which is what makes METHOD readable.
@@ -135,12 +135,12 @@ public class SaxonTransformationEngine {
   }
 
   // Builds the Saxon source document from the input XML, or from the input JSON via json-to-xml.
-  private XdmNode buildSourceDocument(String xml, String json) throws SaxonApiException {
-    if (StringUtils.hasText(json)) {
+  private XdmNode buildSourceDocument(String input, String contentType) throws SaxonApiException {
+    if (MediaType.APPLICATION_JSON_VALUE.equals(contentType)) {
       // json-to-xml keeps duplicate keys unless asked to reject them.
       try {
         return (XdmNode) processor.newXPathCompiler()
-            .evaluateSingle("json-to-xml(., map{'duplicates':'reject'})", new XdmAtomicValue(json));
+            .evaluateSingle("json-to-xml(., map{'duplicates':'reject'})", new XdmAtomicValue(input));
       } catch (SaxonApiException exception) {
         throw new RequestValidationException(
             "INVALID_JSON_INPUT",
@@ -152,7 +152,7 @@ public class SaxonTransformationEngine {
 
     DocumentBuilder documentBuilder = processor.newDocumentBuilder();
     documentBuilder.setDTDValidation(false);
-    return documentBuilder.build(new StreamSource(new StringReader(xml)));
+    return documentBuilder.build(new StreamSource(new StringReader(input)));
   }
 
   // Rejects any attempt to resolve external resources from user-provided stylesheets.

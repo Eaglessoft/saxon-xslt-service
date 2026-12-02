@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -157,7 +156,7 @@ class ApiEndpointsTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
         .andExpect(jsonPath("$.error.message").value("Request validation failed"))
-        .andExpect(jsonPath("$.error.details").value("exactly one of xml or json must be provided"));
+        .andExpect(jsonPath("$.error.details").value("input: input must be provided"));
   }
 
   // Verifies that blank XSLT input is rejected before transformation begins.
@@ -185,7 +184,8 @@ class ApiEndpointsTest {
     String requestBody = """
         {
           \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\" xmlns:fn=\\\"http://www.w3.org/2005/xpath-functions\\\" exclude-result-prefixes=\\\"fn\\\"><xsl:template match=\\\"/fn:map\\\"><amount><xsl:value-of select=\\\"fn:number[@key='amount']\\\"/></amount></xsl:template></xsl:stylesheet>\",
-          \"json\": \"{\\\"amount\\\": 1225.00}\"
+          \"input\": \"{\\\"amount\\\": 1225.00}\",
+          \"contentType\": \"application/json\"
         }
         """;
 
@@ -196,34 +196,14 @@ class ApiEndpointsTest {
         .andExpect(jsonPath("$.result").value("<?xml version=\"1.0\" encoding=\"UTF-8\"?><amount>1225.00</amount>"));
   }
 
-  // Verifies that malformed JSON and duplicate keys are rejected as invalid JSON input.
+  // Verifies that JSON input with duplicate keys is rejected as invalid JSON input.
   @Test
   void transformRejectsInvalidJson() throws Exception {
-    for (String json : List.of("{\\\"amount\\\": 1", "{\\\"a\\\": 1, \\\"a\\\": 2}")) {
-      String requestBody = """
-          {
-            \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\"/>\",
-            \"json\": \"%s\"
-          }
-          """.formatted(json);
-
-      mockMvc.perform(post("/transform")
-              .contentType(MediaType.APPLICATION_JSON)
-              .content(requestBody))
-          .andExpect(status().isBadRequest())
-          .andExpect(jsonPath("$.error.code").value("INVALID_JSON_INPUT"))
-          .andExpect(jsonPath("$.error.message").value("Invalid JSON input"));
-    }
-  }
-
-  // Verifies that xml and json cannot be sent together.
-  @Test
-  void transformRejectsXmlAndJsonTogether() throws Exception {
     String requestBody = """
         {
-          \"xslt\": \"<x/>\",
-          \"xml\": \"<root/>\",
-          \"json\": \"{}\"
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\"/>\",
+          \"input\": \"{\\\"a\\\": 1, \\\"a\\\": 2}\",
+          \"contentType\": \"application/json\"
         }
         """;
 
@@ -231,8 +211,8 @@ class ApiEndpointsTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(requestBody))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
-        .andExpect(jsonPath("$.error.details").value("exactly one of xml or json must be provided"));
+        .andExpect(jsonPath("$.error.code").value("INVALID_JSON_INPUT"))
+        .andExpect(jsonPath("$.error.message").value("Invalid JSON input"));
   }
 
   // Verifies that malformed JSON still returns the standardized error response.

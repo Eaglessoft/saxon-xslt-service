@@ -112,14 +112,15 @@ curl -s -X POST "http://localhost:8080/transform" \
 
 ### 3) Submit a JSON transformation request
 
-Send `json` instead of `xml` (exactly one of them). The service converts it with `fn:json-to-xml()`, so a JSON object arrives as an `fn:map` root:
+Send the JSON text as `input` with `"contentType": "application/json"`; without it, `input` (or the original `xml` field) is read as XML. The service converts JSON with `fn:json-to-xml()`, so a JSON object arrives as an `fn:map` root:
 
 ```bash
 curl -s -X POST "http://localhost:8080/transform" \
   -H "Content-Type: application/json" \
   -d '{
     "xslt": "<xsl:stylesheet version=\"3.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\" xmlns:fn=\"http://www.w3.org/2005/xpath-functions\" exclude-result-prefixes=\"fn\"><xsl:template match=\"/fn:map\"><result><xsl:value-of select=\"fn:string\"/></result></xsl:template></xsl:stylesheet>",
-    "json": "{\"item\": \"Hello\"}"
+    "input": "{\"item\": \"Hello\"}",
+    "contentType": "application/json"
   }'
 ```
 

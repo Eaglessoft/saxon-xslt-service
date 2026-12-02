@@ -46,7 +46,7 @@ public class TransformationService {
     long startedAt = System.nanoTime();
     SaxonTransformationEngine.Output output = executeWithTimeout(request);
     long executionTimeMs = (System.nanoTime() - startedAt) / 1_000_000;
-    long inputSize = sizeOf(request.xml()) + sizeOf(request.json()) + sizeOf(request.xslt());
+    long inputSize = sizeOf(request.input()) + sizeOf(request.xslt());
     long outputSize = sizeOf(output.text());
 
     return new TransformResponse(
@@ -59,7 +59,7 @@ public class TransformationService {
   private SaxonTransformationEngine.Output executeWithTimeout(TransformRequest request) {
     // Run the transformation on a separate task so we can enforce the configured timeout.
     Future<SaxonTransformationEngine.Output> transformationTask = transformationExecutor.submit(
-        () -> transformationEngine.transform(request.xml(), request.json(), request.xslt())
+        () -> transformationEngine.transform(request.input(), request.contentType(), request.xslt())
     );
 
     try {
