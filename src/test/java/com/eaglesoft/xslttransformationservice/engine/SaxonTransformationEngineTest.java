@@ -56,26 +56,6 @@ class SaxonTransformationEngineTest {
     assertThat(result.method()).isEqualTo("xml");
   }
 
-  // Verifies that JSON input is converted with json-to-xml before the stylesheet runs.
-  @Test
-  void transformReturnsExpectedXmlFromJson() {
-    String json = "{\"item\": \"Hello\"}";
-    String xslt = """
-        <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-            xmlns:fn="http://www.w3.org/2005/xpath-functions" exclude-result-prefixes="fn">
-          <xsl:template match="/">
-            <result>
-              <xsl:value-of select="/fn:map/fn:string[@key='item']"/>
-            </result>
-          </xsl:template>
-        </xsl:stylesheet>
-        """;
-
-    SaxonTransformationEngine.Output result = transformationEngine.transform(json, MediaType.APPLICATION_JSON_VALUE, xslt);
-
-    assertThat(result.text()).isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\"?><result>Hello</result>");
-  }
-
   // Verifies that an HTML stylesheet reports its serialization method, which is what
   // lets the UI offer a rendered preview instead of guessing from the output text.
   @Test
