@@ -26,6 +26,10 @@ public class XsltTransformationProperties {
 
   @NotNull
   @DataSizeUnit(DataUnit.BYTES)
+  private DataSize maxJsonSize = DataSize.ofMegabytes(10);
+
+  @NotNull
+  @DataSizeUnit(DataUnit.BYTES)
   private DataSize maxXsltSize = DataSize.ofMegabytes(2);
 
   @NotNull
@@ -49,6 +53,14 @@ public class XsltTransformationProperties {
 
   public void setMaxXmlSize(DataSize maxXmlSize) {
     this.maxXmlSize = maxXmlSize;
+  }
+
+  public DataSize getMaxJsonSize() {
+    return maxJsonSize;
+  }
+
+  public void setMaxJsonSize(DataSize maxJsonSize) {
+    this.maxJsonSize = maxJsonSize;
   }
 
   public DataSize getMaxXsltSize() {

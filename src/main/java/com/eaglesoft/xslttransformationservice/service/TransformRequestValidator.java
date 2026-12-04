@@ -8,6 +8,7 @@ import com.eaglesoft.xslttransformationservice.config.XsltTransformationProperti
 import com.eaglesoft.xslttransformationservice.dto.TransformRequest;
 import com.eaglesoft.xslttransformationservice.exception.RequestValidationException;
 import java.nio.charset.StandardCharsets;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -21,7 +22,11 @@ public class TransformRequestValidator {
 
   public void validate(TransformRequest request) {
     // Centralize size checks so every transformation path uses the same limits.
-    validateMaxSize("xml", request.xml(), properties.getMaxXmlSize().toBytes());
+    if (MediaType.APPLICATION_JSON_VALUE.equals(request.contentType())) {
+      validateMaxSize("json", request.input(), properties.getMaxJsonSize().toBytes());
+    } else {
+      validateMaxSize("xml", request.input(), properties.getMaxXmlSize().toBytes());
+    }
     validateMaxSize("xslt", request.xslt(), properties.getMaxXsltSize().toBytes());
   }
 

@@ -156,7 +156,7 @@ class ApiEndpointsTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
         .andExpect(jsonPath("$.error.message").value("Request validation failed"))
-        .andExpect(jsonPath("$.error.details").value("xml: xml must be provided"));
+        .andExpect(jsonPath("$.error.details").value("input: input must be provided"));
   }
 
   // Verifies that blank XSLT input is rejected before transformation begins.
@@ -176,6 +176,43 @@ class ApiEndpointsTest {
         .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
         .andExpect(jsonPath("$.error.message").value("Request validation failed"))
         .andExpect(jsonPath("$.error.details").value("xslt: xslt must be provided"));
+  }
+
+  // Verifies that JSON input is transformed through its json-to-xml document with numbers kept as written.
+  @Test
+  void transformAcceptsJson() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\" xmlns:fn=\\\"http://www.w3.org/2005/xpath-functions\\\" exclude-result-prefixes=\\\"fn\\\"><xsl:template match=\\\"/fn:map\\\"><amount><xsl:value-of select=\\\"fn:number[@key='amount']\\\"/></amount></xsl:template></xsl:stylesheet>\",
+          \"input\": \"{\\\"amount\\\": 1225.00}\",
+          \"contentType\": \"application/json\"
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.result").value("<?xml version=\"1.0\" encoding=\"UTF-8\"?><amount>1225.00</amount>"));
+  }
+
+  // Verifies that JSON input with duplicate keys is rejected as invalid JSON input.
+  @Test
+  void transformRejectsInvalidJson() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\"/>\",
+          \"input\": \"{\\\"a\\\": 1, \\\"a\\\": 2}\",
+          \"contentType\": \"application/json\"
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error.code").value("INVALID_JSON_INPUT"))
+        .andExpect(jsonPath("$.error.message").value("Invalid JSON input"));
   }
 
   // Verifies that malformed JSON still returns the standardized error response.
