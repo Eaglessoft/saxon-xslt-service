@@ -490,3 +490,6 @@ body.is-resizing {
 .cm-ready .icon-button[data-format-result] {
   display: inline-grid;
 }
+
+/* The data notice under the page title. tools-theme.css is synced from the portal, so it lives here. */
+.tool-notice{display:block;margin-top:4px;color:var(--muted);font-size:clamp(.72rem,.68rem + .16vh,.84rem)}
