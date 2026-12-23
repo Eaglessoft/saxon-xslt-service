@@ -13,13 +13,18 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import javax.xml.transform.Source;
 import javax.xml.transform.stream.StreamSource;
 import net.sf.saxon.lib.Feature;
 import net.sf.saxon.lib.ResourceRequest;
 import net.sf.saxon.lib.ResourceResolver;
+import net.sf.saxon.om.NameChecker;
 import net.sf.saxon.s9api.DocumentBuilder;
+import net.sf.saxon.s9api.ItemType;
 import net.sf.saxon.s9api.Processor;
+import net.sf.saxon.s9api.QName;
 import net.sf.saxon.s9api.SaxonApiException;
 import net.sf.saxon.s9api.Serializer;
 import net.sf.saxon.s9api.XdmAtomicValue;
@@ -57,12 +62,20 @@ public class SaxonTransformationEngine {
 
   // Compiles the stylesheet, runs the transformation, and returns the serialized result
   // together with the method it was serialized with.
-  public Output transform(String input, String contentType, String xslt) {
+  public Output transform(
+      String input,
+      String contentType,
+      String xslt,
+      Map<String, String> parameters
+  ) {
+    // Checked before compiling, so a bad name gets the same 400 even with invalid XSLT or input.
+    validateParameterNames(parameters);
     XsltExecutable executable = compile(xslt);
 
     try {
       XdmNode sourceDocument = buildSourceDocument(input, contentType);
       Xslt30Transformer transformer = executable.load30();
+      transformer.setStylesheetParameters(toStylesheetParameters(parameters));
       LimitedOutputWriter outputWriter = new LimitedOutputWriter(maxOutputSizeInBytes);
       // Created from the transformer so it carries the stylesheet's xsl:output, which is what makes METHOD readable.
       Serializer serializer = transformer.newSerializer(outputWriter);
@@ -153,6 +166,41 @@ public class SaxonTransformationEngine {
     DocumentBuilder documentBuilder = processor.newDocumentBuilder();
     documentBuilder.setDTDValidation(false);
     return documentBuilder.build(new StreamSource(new StringReader(input)));
+  }
+
+  // Names are taken as unprefixed, no-namespace names. QName throws on a colon and silently
+  // accepts names such as "" that never match.
+  private void validateParameterNames(Map<String, String> parameters) {
+    if (parameters == null) {
+      return;
+    }
+
+    for (String name : parameters.keySet()) {
+      if (!NameChecker.isValidNCName(name)) {
+        throw new RequestValidationException(
+            "VALIDATION_ERROR",
+            "Request validation failed",
+            "parameters: '" + name + "' is not a valid parameter name"
+        );
+      }
+    }
+  }
+
+  // Values go in as xs:untypedAtomic so a typed xsl:param (e.g. as="xs:integer") casts them.
+  private Map<QName, XdmAtomicValue> toStylesheetParameters(Map<String, String> parameters)
+      throws SaxonApiException {
+    Map<QName, XdmAtomicValue> stylesheetParameters = new HashMap<>();
+    if (parameters == null) {
+      return stylesheetParameters;
+    }
+
+    for (Map.Entry<String, String> parameter : parameters.entrySet()) {
+      stylesheetParameters.put(
+          new QName(parameter.getKey()),
+          new XdmAtomicValue(parameter.getValue(), ItemType.UNTYPED_ATOMIC)
+      );
+    }
+    return stylesheetParameters;
   }
 
   // Rejects any attempt to resolve external resources from user-provided stylesheets.

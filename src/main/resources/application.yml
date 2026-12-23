@@ -6,6 +6,7 @@ xslt:
     max-xml-size: 10MB
     max-json-size: 10MB
     max-xslt-size: 2MB
+    max-parameters-size: 64KB
     allowed-origins: "*"
     max-output-size: 10MB
 
