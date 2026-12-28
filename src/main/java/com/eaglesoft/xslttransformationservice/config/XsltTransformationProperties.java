@@ -33,6 +33,10 @@ public class XsltTransformationProperties {
   private DataSize maxXsltSize = DataSize.ofMegabytes(2);
 
   @NotNull
+  @DataSizeUnit(DataUnit.BYTES)
+  private DataSize maxParametersSize = DataSize.ofKilobytes(64);
+
+  @NotNull
   private List<String> allowedOrigins = List.of("*");
 
   @NotNull
@@ -69,6 +73,14 @@ public class XsltTransformationProperties {
 
   public void setMaxXsltSize(DataSize maxXsltSize) {
     this.maxXsltSize = maxXsltSize;
+  }
+
+  public DataSize getMaxParametersSize() {
+    return maxParametersSize;
+  }
+
+  public void setMaxParametersSize(DataSize maxParametersSize) {
+    this.maxParametersSize = maxParametersSize;
   }
 
   public List<String> getAllowedOrigins() {

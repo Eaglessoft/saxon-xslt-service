@@ -12,6 +12,7 @@ import com.eaglesoft.xslttransformationservice.config.XsltTransformationProperti
 import com.eaglesoft.xslttransformationservice.exception.OutputSizeExceededException;
 import com.eaglesoft.xslttransformationservice.exception.XsltCompilationException;
 import com.eaglesoft.xslttransformationservice.exception.XsltRuntimeException;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.util.unit.DataSize;
@@ -30,7 +31,8 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt);
+    SaxonTransformationEngine.Output result =
+        transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt, Map.of());
 
     assertThat(result.text()).isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\"?><root><item>Hello</item></root>");
     assertThat(result.method()).isEqualTo("xml");
@@ -50,7 +52,8 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt);
+    SaxonTransformationEngine.Output result =
+        transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt, Map.of());
 
     assertThat(result.text()).isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\"?><result>Hello</result>");
     assertThat(result.method()).isEqualTo("xml");
@@ -70,7 +73,8 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    SaxonTransformationEngine.Output result = transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt);
+    SaxonTransformationEngine.Output result =
+        transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt, Map.of());
 
     assertThat(result.method()).isEqualTo("html");
     assertThat(result.text()).contains("<p>Hello</p>");
@@ -88,7 +92,8 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    assertThatThrownBy(() -> transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt))
+    assertThatThrownBy(() ->
+            transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt, Map.of()))
         .isInstanceOf(XsltCompilationException.class)
         .hasMessage("XSLT compilation failed");
   }
@@ -104,7 +109,7 @@ class SaxonTransformationEngineTest {
         """;
 
     try {
-      transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt);
+      transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt, Map.of());
       fail("Expected XSLT compilation to fail when external resource access is attempted");
     } catch (XsltCompilationException exception) {
       assertThat(exception.getDetails()).contains("External resource access is disabled");
@@ -123,7 +128,8 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    assertThatThrownBy(() -> transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt))
+    assertThatThrownBy(() ->
+            transformationEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt, Map.of()))
         .isInstanceOf(XsltRuntimeException.class)
         .hasMessage("XSLT execution failed");
   }
@@ -145,7 +151,8 @@ class SaxonTransformationEngineTest {
         </xsl:stylesheet>
         """;
 
-    assertThatThrownBy(() -> limitedEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt))
+    assertThatThrownBy(() ->
+            limitedEngine.transform(xml, MediaType.APPLICATION_XML_VALUE, xslt, Map.of()))
         .isInstanceOf(OutputSizeExceededException.class)
         .hasMessage("Transformation output exceeds the maximum allowed size");
   }

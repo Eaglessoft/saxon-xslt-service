@@ -124,6 +124,20 @@ curl -s -X POST "http://localhost:8080/transform" \
   }'
 ```
 
+### 4) Pass stylesheet parameters
+
+`parameters` maps unprefixed `xsl:param` names to string values; a typed parameter (`as="xs:integer"`) casts its value. Undeclared names are ignored, a missing `required="yes"` parameter fails with `XSLT_RUNTIME_ERROR`, and an invalid name (empty, or containing `:`) or a `null` value returns `VALIDATION_ERROR`:
+
+```bash
+curl -s -X POST "http://localhost:8080/transform" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "xslt": "<xsl:stylesheet version=\"3.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:param name=\"greeting\">Hello</xsl:param><xsl:template match=\"/\"><result><xsl:value-of select=\"$greeting\"/></result></xsl:template></xsl:stylesheet>",
+    "xml": "<root/>",
+    "parameters": {"greeting": "Hi"}
+  }'
+```
+
 ## Runtime Configuration
 
 - `SERVER_PORT` (optional)
@@ -138,6 +152,8 @@ curl -s -X POST "http://localhost:8080/transform" \
   - Maximum accepted JSON request size.
 - `XSLT_TRANSFORMATION_MAX_XSLT_SIZE` (default: `2MB`)
   - Maximum accepted XSLT request size.
+- `XSLT_TRANSFORMATION_MAX_PARAMETERS_SIZE` (default: `64KB`)
+  - Maximum combined size of stylesheet parameter names and values.
 - `XSLT_TRANSFORMATION_ALLOWED_ORIGINS` (default: `*`)
   - Comma-separated list of origins allowed to call `POST /transform` from embedded third-party pages.
 - `XSLT_TRANSFORMATION_MAX_OUTPUT_SIZE` (default: `10MB`)

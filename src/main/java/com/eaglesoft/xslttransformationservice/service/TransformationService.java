@@ -59,7 +59,12 @@ public class TransformationService {
   private SaxonTransformationEngine.Output executeWithTimeout(TransformRequest request) {
     // Run the transformation on a separate task so we can enforce the configured timeout.
     Future<SaxonTransformationEngine.Output> transformationTask = transformationExecutor.submit(
-        () -> transformationEngine.transform(request.input(), request.contentType(), request.xslt())
+        () -> transformationEngine.transform(
+            request.input(),
+            request.contentType(),
+            request.xslt(),
+            request.parameters()
+        )
     );
 
     try {

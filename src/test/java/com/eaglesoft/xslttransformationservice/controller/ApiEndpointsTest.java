@@ -225,4 +225,144 @@ class ApiEndpointsTest {
         .andExpect(jsonPath("$.error.code").value("MALFORMED_REQUEST"))
         .andExpect(jsonPath("$.error.message").value("Request body is invalid JSON"));
   }
+
+  // Verifies that a supplied parameter replaces the stylesheet's default value.
+  @Test
+  void transformAppliesParameters() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\"><xsl:param name=\\\"greeting\\\" select=\\\"'Hello'\\\"/><xsl:template match=\\\"/\\\"><result><xsl:value-of select=\\\"$greeting\\\"/></result></xsl:template></xsl:stylesheet>\",
+          \"xml\": \"<root/>\",
+          \"parameters\": {\"greeting\": \"Hi\"}
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.result")
+            .value("<?xml version=\"1.0\" encoding=\"UTF-8\"?><result>Hi</result>"));
+  }
+
+  // Verifies that a parameter the stylesheet does not declare is ignored and the default is kept.
+  @Test
+  void transformIgnoresUndeclaredParameters() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\"><xsl:param name=\\\"greeting\\\" select=\\\"'Hello'\\\"/><xsl:template match=\\\"/\\\"><result><xsl:value-of select=\\\"$greeting\\\"/></result></xsl:template></xsl:stylesheet>\",
+          \"xml\": \"<root/>\",
+          \"parameters\": {\"other\": \"Hi\"}
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.result")
+            .value("<?xml version=\"1.0\" encoding=\"UTF-8\"?><result>Hello</result>"));
+  }
+
+  // Verifies that a parameter value is cast to the type its xsl:param declares.
+  @Test
+  void transformCastsParameterToDeclaredType() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\" xmlns:xs=\\\"http://www.w3.org/2001/XMLSchema\\\" exclude-result-prefixes=\\\"xs\\\"><xsl:param name=\\\"count\\\" as=\\\"xs:integer\\\" select=\\\"0\\\"/><xsl:template match=\\\"/\\\"><result><xsl:value-of select=\\\"$count + 1\\\"/></result></xsl:template></xsl:stylesheet>\",
+          \"xml\": \"<root/>\",
+          \"parameters\": {\"count\": \"41\"}
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.result")
+            .value("<?xml version=\"1.0\" encoding=\"UTF-8\"?><result>42</result>"));
+  }
+
+  // Verifies that a missing required parameter fails the transformation.
+  @Test
+  void transformRejectsMissingRequiredParameter() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\" xmlns:xs=\\\"http://www.w3.org/2001/XMLSchema\\\" exclude-result-prefixes=\\\"xs\\\"><xsl:param name=\\\"id\\\" as=\\\"xs:string\\\" required=\\\"yes\\\"/><xsl:template match=\\\"/\\\"><result><xsl:value-of select=\\\"$id\\\"/></result></xsl:template></xsl:stylesheet>\",
+          \"xml\": \"<root/>\"
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("$.error.code").value("XSLT_RUNTIME_ERROR"))
+        .andExpect(jsonPath("$.error.message").value("XSLT execution failed"))
+        .andExpect(jsonPath("$.error.details",
+            containsString("No value supplied for required parameter id")));
+  }
+
+  // Verifies that a parameter name that cannot name an xsl:param is rejected.
+  @Test
+  void transformRejectsInvalidParameterName() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\"><xsl:param name=\\\"greeting\\\" select=\\\"'Hello'\\\"/><xsl:template match=\\\"/\\\"><result><xsl:value-of select=\\\"$greeting\\\"/></result></xsl:template></xsl:stylesheet>\",
+          \"xml\": \"<root/>\",
+          \"parameters\": {\"a:b\": \"Hi\"}
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.error.message").value("Request validation failed"))
+        .andExpect(jsonPath("$.error.details")
+            .value("parameters: 'a:b' is not a valid parameter name"));
+  }
+
+  // Verifies that an empty parameter name is rejected like any other invalid name.
+  @Test
+  void transformRejectsEmptyParameterName() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\"><xsl:param name=\\\"greeting\\\" select=\\\"'Hello'\\\"/><xsl:template match=\\\"/\\\"><result><xsl:value-of select=\\\"$greeting\\\"/></result></xsl:template></xsl:stylesheet>\",
+          \"xml\": \"<root/>\",
+          \"parameters\": {\"\": \"Hi\"}
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.error.message").value("Request validation failed"))
+        .andExpect(jsonPath("$.error.details")
+            .value("parameters: '' is not a valid parameter name"));
+  }
+
+  // Verifies that a null parameter value is rejected by API validation.
+  @Test
+  void transformRejectsNullParameterValue() throws Exception {
+    String requestBody = """
+        {
+          \"xslt\": \"<xsl:stylesheet version=\\\"3.0\\\" xmlns:xsl=\\\"http://www.w3.org/1999/XSL/Transform\\\"><xsl:param name=\\\"greeting\\\" select=\\\"'Hello'\\\"/><xsl:template match=\\\"/\\\"><result><xsl:value-of select=\\\"$greeting\\\"/></result></xsl:template></xsl:stylesheet>\",
+          \"xml\": \"<root/>\",
+          \"parameters\": {\"greeting\": null}
+        }
+        """;
+
+    mockMvc.perform(post("/transform")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.error.message").value("Request validation failed"))
+        .andExpect(jsonPath("$.error.details")
+            .value("parameters[greeting]: parameter value must be provided"));
+  }
 }

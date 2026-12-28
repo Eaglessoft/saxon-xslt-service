@@ -47,7 +47,8 @@ class TransformationServiceTest {
         </xsl:stylesheet>
         """,
         "<root><item>Hello</item></root>",
-        MediaType.APPLICATION_XML_VALUE
+        MediaType.APPLICATION_XML_VALUE,
+        null
     );
 
     TransformResponse response = transformationService.transform(request);
